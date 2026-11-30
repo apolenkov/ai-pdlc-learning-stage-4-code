@@ -43,7 +43,7 @@ git push -u fork course/your_login/stage-4-limit-credit-amount
 
 В `openspec/` сервиса есть только [config.yaml](openspec/config.yaml). Каталог
 `.agents/skills` — универсальные инструкции OpenSpec (их автоматически читают Kilo и
-другие стандартные агенты), `.kilo/command` — команды Kilo; каталог не содержит и не
+другие стандартные агенты; команд `/opsx` с OpenSpec 2.0 нет); каталог не содержит и не
 дублирует продуктовые требования.
 
 ## Чистый старт: практикум разработки

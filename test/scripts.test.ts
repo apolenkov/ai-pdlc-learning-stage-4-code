@@ -6,6 +6,12 @@ import { basename, dirname, join } from "node:path";
 import { describe, it, type TestContext } from "node:test";
 import { findBrokenLinks } from "../scripts/check-local-links.ts";
 import { findPrivacyIssues } from "../scripts/privacy-scan.ts";
+import { gitEnvironment } from "../scripts/repository-files.ts";
+
+// Tests run inside the pre-push hook too: without this, `git init` would reinitialise the real
+// repository named by the inherited GIT_DIR.
+const git = (root: string, ...args: string[]) =>
+  execFileSync("git", args, { cwd: root, env: gitEnvironment, stdio: "ignore" });
 
 async function writeTree(root: string, files: Record<string, string | Uint8Array>): Promise<void> {
   for (const [name, content] of Object.entries(files)) {
@@ -74,7 +80,12 @@ describe("privacy scan", () => {
       "coverage/page.md": "[gone](missing.md)",
       "src/new.ts": "await fetch('/x');"
     });
-    execFileSync("git", ["init", "--quiet"], { cwd: root });
+    git(root, "init", "--quiet");
+    // A path still in the index but now a folder must not crash the scan.
+    await writeTree(root, { "notes.txt": "plain" });
+    git(root, "add", "notes.txt");
+    await rm(join(root, "notes.txt"));
+    await writeTree(root, { "notes.txt/inner.txt": "plain" });
     assert.deepEqual(findPrivacyIssues(root), ["src/new.ts: найден сетевой API"]);
     assert.deepEqual(findBrokenLinks(root), []);
   });
@@ -93,6 +104,9 @@ describe("privacy scan", () => {
       "src/c.ts": "await import('./later.ts');",
       "src/d.ts": "new Image().src = '/pixel';",
       "src/e.ts": "window.open('https://example.org/?amount=' + amount);",
+      "src/f.ts": "location.pathname = '/sent/' + amount;",
+      "src/g.ts":
+        "const here = new URL(location.href); if (location.hash === '#x') here.hash = '';",
       "test/e.ts": "await fetch('/allowed-outside-src');"
     });
     assert.deepEqual(findPrivacyIssues(root).sort(), [
@@ -100,7 +114,8 @@ describe("privacy scan", () => {
       "src/b.ts: найдено хранилище браузера",
       "src/c.ts: найдена загрузка внешнего ресурса",
       "src/d.ts: найдена загрузка внешнего ресурса",
-      "src/e.ts: найден переход на другой адрес"
+      "src/e.ts: найден переход на другой адрес",
+      "src/f.ts: найден переход на другой адрес"
     ]);
   });
 
@@ -150,7 +165,8 @@ describe("local link check", () => {
         "```bash\necho [x](not-a-link.md)\n```",
         "~~~\n[y](not-a-link.md)\n~~~",
         "- item\n\n  ```md\n  [z](not-a-link.md)\n  ```",
-        "Inline `[w](not-a-link.md)` code."
+        "Inline `[w](not-a-link.md)` code and ``[v](`not-a-link`.md)`` too.",
+        "~~~\n[u](not-a-link.md)\n~~~~"
       ].join("\n\n"),
       "index.html": '<a href="docs/">docs</a>',
       "docs/guide.md": "# Guide"

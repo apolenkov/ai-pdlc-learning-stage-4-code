@@ -38,7 +38,8 @@ const sourceRules = [
   {
     // CSP does not stop navigation, so leaving the page with data in the URL is caught here.
     label: "найден переход на другой адрес",
-    pattern: /\bwindow\.open\b|\blocation\.(?:href|assign|replace)\b|\blocation\s*=[^=]/
+    pattern:
+      /\bwindow\.open\s*\(|\blocation\s*(?:\.\s*(?:href|pathname|search|hash|host|hostname|port|protocol)\s*)?=(?!=)|\blocation\s*\.\s*(?:assign|replace)\s*\(/
   },
   {
     label: "найдена загрузка внешнего ресурса",

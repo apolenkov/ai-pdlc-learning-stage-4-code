@@ -11,9 +11,10 @@
 > **In English.** A teaching template from the AI PDLC Learning course: a small TypeScript and
 > Vite loan calculator whose requirements live in a separate OpenSpec store. This repository holds
 > only the code, the tests and the CI gate; course participants implement an accepted change here.
-> Worth a look: the annuity formula that stays finite on extreme inputs, form tests on the real
-> page, one `check:code` gate shared by CI and the pre-push hook, and a privacy scan that keeps
-> network and storage APIs out of `src/`.
+> Worth a look: an annuity formula built on `expm1` and `log1p`, checked against independently
+> computed reference values and fast-check properties; form tests on the real page; a Content
+> Security Policy that blocks network access in the built page; one `check:code` gate shared by
+> CI and the pre-push hook. Design decisions are in [DESIGN.md](DESIGN.md).
 
 ![Три состояния калькулятора: расчёт по примеру спецификации, ошибка у стёртой ставки, расчёт под 0 %](docs/media/demo.gif)
 
@@ -30,23 +31,38 @@ npm run check:code   # типы, Biome, тесты, ссылки, privacy scan, 
 
 | Где | Что там |
 | --- | --- |
-| [`src/calculator.ts`](src/calculator.ts) | Аннуитетная формула через `expm1` и `log1p`: степень не переполняется на больших сроках, малая ставка не теряется в точности. Одни правила проверки ввода для расчёта и формы |
-| [`src/calculator-form.ts`](src/calculator-form.ts) | Форма: пустое поле — ошибка, а не ноль; ошибка очищает все прежние результаты и переводит фокус на сводку |
-| [`test/calculator-form.test.ts`](test/calculator-form.test.ts) | Тесты формы на настоящем `index.html` (happy-dom); рядом тесты расчёта и контрактные тесты границ репозитория |
-| [`scripts/privacy-scan.ts`](scripts/privacy-scan.ts) | Требование «данные не покидают браузер» проверяется автоматически: сетевые API, хранилища браузера и секреты не проходят |
+| [`src/calculator.ts`](src/calculator.ts) | Аннуитетная формула через `expm1` и `log1p`: при ставке около нуля нет деления на ноль, на длинном сроке степень не переполняется. Одни правила проверки ввода для расчета и формы |
+| [`test/calculator.test.ts`](test/calculator.test.ts) | Восемь эталонов, посчитанных независимо десятичной арифметикой, и свойства на fast-check: точность до полрубля, рост платежа со ставкой, целые рубли на любом допустимом вводе |
+| [`src/calculator-form.ts`](src/calculator-form.ts) | Форма: пустое поле дает ошибку, а не ноль; ошибка очищает прежние результаты и переводит фокус на сводку |
+| [`test/calculator-form.test.ts`](test/calculator-form.test.ts) | Тесты формы на настоящем `index.html` (happy-dom): ошибки у полей, фокус, live-регион |
+| [`vite.config.ts`](vite.config.ts) | CSP собранной страницы с `connect-src 'none'`: запрет передачи данных держит сам браузер |
+| [`scripts/privacy-scan.ts`](scripts/privacy-scan.ts) | Поиск по шаблонам до сборки: секреты в любых файлах, сетевые API и хранилища в `src/`, чужие ресурсы в HTML и CSS. Правила покрыты тестами |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Тот же `npm run check:code`, что и pre-push, на каждом pull request и на `main` |
 
-Курс учит работать с ИИ-агентами, поэтому в репозитории есть файлы для них: `AGENTS.md` —
-правила для агента участника, `.agents/skills` — инструкции OpenSpec, которые генерирует
-`openspec update`. Это не код продукта и не требования.
+Решения о деньгах, округлении и границах ввода собраны в [DESIGN.md](DESIGN.md).
+
+Курс учит работать с ИИ-агентами, поэтому в репозитории есть файлы для них. `AGENTS.md` содержит
+правила для агента участника, `.agents/skills` хранит инструкции OpenSpec, которые генерирует
+`openspec update`. [REVIEW.md](REVIEW.md) задает правила ревью, общие для репозиториев автора:
+ревьюер не автор изменения, работу одной ИИ-модели проверяет другая. Эти файлы не относятся к
+коду продукта и требованиям.
 
 ## Известное поведение исходной версии
 
-Платёж округляется до рубля, а общая сумма равна платежу, умноженному на срок. Если сумма не
-делится на срок нацело, итог расходится с суммой кредита на несколько рублей: 10 001 ₽ под 0 % на
-2 месяца дают платёж 5 001 ₽ и итог 10 002 ₽. Правило «последний платёж округляется, чтобы сумма
-сошлась» вводит Change `limit-credit-amount` в практикуме: его сначала принимают в требованиях,
-затем реализуют здесь. Исходная версия, с которой начинают участники, этого правила не содержит.
+Платеж округляется до рубля, а итог равен платежу, умноженному на срок. Поэтому итог расходится с
+суммой кредита до половины рубля за каждый месяц срока:
+
+| Сумма, ставка, срок | Платеж | Итог | Переплата |
+| --- | --- | --- | --- |
+| 10 001 ₽, 0 %, 2 мес. | 5 001 ₽ | 10 002 ₽ | 1 ₽ |
+| 1 000 ₽, 0 %, 240 мес. | 4 ₽ | 960 ₽ | −40 ₽ |
+| 1 ₽, 0 %, 12 мес. | 0 ₽ | 0 ₽ | −1 ₽ |
+
+Принятая спецификация этого не запрещает. Исправляет практикум: Change `limit-credit-amount`
+по [замыслу о лимите суммы](https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/blob/main/intents/intent-2-credit-limit.md) вводит диапазон от 10 000 до 100 000 000 ₽ и последний
+платеж, который сводит итог. Участники сначала принимают Change в требованиях и потом реализуют
+здесь, поэтому исходная версия его не содержит. Тесты закрепляют текущее поведение в
+[test/calculator.test.ts](test/calculator.test.ts), пока Change его не заменит.
 
 ## Как сделан проект
 

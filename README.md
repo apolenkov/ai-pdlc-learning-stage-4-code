@@ -1,5 +1,7 @@
 # Практикум разработки: сервис, который читает требования из OpenSpec Store
 
+[![CI](https://github.com/apolenkov/ai-pdlc-learning-stage-4-code/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/apolenkov/ai-pdlc-learning-stage-4-code/actions/workflows/ci.yml)
+
 Это сервисный репозиторий кредитного калькулятора: код и runtime-тесты. Он завершает маршрут курса
 после шагов 1–5 и 6а/6б: требования принимаются в соседнем метарепозитории, а здесь разработчик
 реализует принятый Change.
@@ -83,8 +85,9 @@ npm run check:store
 и один и тот же ожидаемый root. Число Changes, требований, сценариев и tasks
 берётся из принятого planning, а не из этого шаблона.
 
-`npm run check:code` — автономный CI-gate: типы, runtime- и repository-contract
-тесты, ссылки, privacy и build. Он проверяет форму config-only pointer, но не
+`npm run check:code` — автономный gate: типы, runtime- и repository-contract
+тесты, ссылки, privacy и build. Его запускают pre-push и
+[CI](.github/workflows/ci.yml) на каждом pull request и на `main`. Он проверяет форму config-only pointer, но не
 доступность machine-local Store. `npm run check:store` запускает implicit
 `list` и `status --all` и требует уже зарегистрированный Store. Полная локальная
 проверка `npm run check` объединяет оба gate.
@@ -97,4 +100,5 @@ Apply разрешён только после того, как review треб�
 доступны только read-only проверки; код, тесты и Store tasks не меняются.
 
 Подробная последовательность — в [передаче разработчику](docs/developer-handoff.md).
-Проект синтетический: расчёт не является банковским предложением.
+Проект синтетический: расчёт не является банковским предложением. Об уязвимостях
+сообщайте закрыто, как описано в [SECURITY.md](SECURITY.md).

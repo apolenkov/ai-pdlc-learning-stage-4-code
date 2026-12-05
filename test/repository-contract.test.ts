@@ -36,6 +36,27 @@ test("local planning and copied Stage 3 planning are unsupported", async () => {
   );
 });
 
+test("CI runs the same standalone gate as pre-push", async () => {
+  const [workflow, hook] = await Promise.all([
+    readFile(join(root, ".github/workflows/ci.yml"), "utf8"),
+    readFile(join(root, ".githooks/pre-push"), "utf8"),
+  ]);
+
+  assert.match(hook, /^npm run check:code$/mu);
+  assert.match(workflow, /^\s+- run: npm run check:code$/mu);
+  assert.match(workflow, /^\s+pull_request:$/mu);
+  assert.doesNotMatch(workflow, /run: npm run check(?::store)?$/mu);
+});
+
+test("security policy points to private vulnerability reporting", async () => {
+  const policy = await readFile(join(root, "SECURITY.md"), "utf8");
+
+  assert.match(
+    policy,
+    /https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-4-code\/security\/advisories\/new/u
+  );
+});
+
 test("developer handoff reuses the prepared canonical checkouts", async () => {
   const [readme, handoff, manifest] = await Promise.all([
     readFile(join(root, "README.md"), "utf8"),

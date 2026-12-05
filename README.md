@@ -35,8 +35,8 @@ npm run check:code   # типы, Biome, тесты, ссылки, privacy scan, 
 | [`test/calculator.test.ts`](test/calculator.test.ts) | Восемь эталонов, посчитанных независимо десятичной арифметикой, и свойства на fast-check: точность до полрубля, рост платежа со ставкой, целые рубли на любом допустимом вводе |
 | [`src/calculator-form.ts`](src/calculator-form.ts) | Форма: пустое поле дает ошибку, а не ноль; ошибка очищает прежние результаты и переводит фокус на сводку |
 | [`test/calculator-form.test.ts`](test/calculator-form.test.ts) | Тесты формы на настоящем `index.html` (happy-dom): ошибки у полей, фокус, live-регион |
-| [`vite.config.ts`](vite.config.ts) | CSP собранной страницы с `connect-src 'none'`: запрет передачи данных держит сам браузер |
-| [`scripts/privacy-scan.ts`](scripts/privacy-scan.ts) | Поиск по шаблонам до сборки: секреты в любых файлах, сетевые API и хранилища в `src/`, чужие ресурсы в HTML и CSS. Правила покрыты тестами |
+| [`vite.config.ts`](vite.config.ts) | CSP собранной страницы с `connect-src 'none'`: запросы из скриптов блокирует сам браузер |
+| [`scripts/privacy-scan.ts`](scripts/privacy-scan.ts) | Поиск по шаблонам до сборки: секреты в файлах, которые могут попасть в коммит, сетевые API, хранилища и переходы на другие адреса в `src/`, чужие ресурсы в HTML и CSS. Правила покрыты тестами |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Тот же `npm run check:code`, что и pre-push, на каждом pull request и на `main` |
 
 Решения о деньгах, округлении и границах ввода собраны в [DESIGN.md](DESIGN.md).

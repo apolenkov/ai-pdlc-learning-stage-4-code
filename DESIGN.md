@@ -56,6 +56,6 @@ requirements + Changes + tasks  -->  code + runtime tests + build
 ошибок с `role="alert"` получает фокус, результаты лежат в `role="status"` с
 `aria-live="polite"`. Тесты формы проверяют фокус и live-регион.
 
-**Приватность.** Запрет передавать введенные значения держит CSP собранной страницы
-(`connect-src 'none'`, `form-action 'none'`), а `privacy:scan` ловит нарушения раньше, в коде.
-Подробности в [SECURITY.md](SECURITY.md).
+**Приватность.** Запросы из скриптов и отправку формы в собранной странице блокирует CSP
+(`connect-src 'none'`, `form-action 'none'`). Переходы на другие адреса CSP не запрещает, их и
+остальные нарушения `privacy:scan` ловит раньше, в коде. Подробности в [SECURITY.md](SECURITY.md).

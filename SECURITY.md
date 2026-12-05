@@ -31,8 +31,13 @@
 
 - Калькулятор считает в браузере. Результаты выводятся через `textContent`,
   без сетевых API и хранилищ браузера.
-- `npm run privacy:scan` ищет закрытые ключи, токены, файлы `.env` и
-  сетевые вызовы в `src/`. Он входит в `npm run check:code`.
+- `npm run privacy:scan` входит в `npm run check:code`. В текстовых файлах
+  дерева он ищет закрытые ключи, API-ключи и токены GitHub, запрещает файлы
+  `.env` и ключей. В исходниках `src/` он запрещает сетевые API (`fetch`,
+  `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`) и хранилища
+  браузера (`localStorage`, `sessionStorage`, `indexedDB`, `caches`, cookie).
+  Это поиск по шаблонам, а не анализ потока данных: новый способ отправки или
+  хранения добавляют в список вместе с кодом.
 - Версии зависимостей закреплены в `package-lock.json`; CI ставит их через
   `npm ci`.
 - [CI](.github/workflows/ci.yml) запускает `npm run check:code` на каждом pull

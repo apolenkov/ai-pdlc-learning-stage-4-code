@@ -44,7 +44,10 @@ test("CI runs the same standalone gate as pre-push", async () => {
 
   assert.match(hook, /^npm run check:code$/mu);
   assert.match(workflow, /^\s+- run: npm run check:code$/mu);
-  assert.match(workflow, /^\s+pull_request:$/mu);
+  assert.match(
+    workflow,
+    /^on:\n  push:\n    branches: \[main\]\n  pull_request:\n  workflow_dispatch:\n\n/mu
+  );
   assert.doesNotMatch(workflow, /run: npm run check(?::store)?$/mu);
 });
 

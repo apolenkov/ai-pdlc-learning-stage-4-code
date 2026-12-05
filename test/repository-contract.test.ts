@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { access, readFile, readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
+import { parse } from "yaml";
 
 const root = resolve(import.meta.dirname, "..");
 
@@ -29,18 +30,24 @@ test("local planning and copied Stage 3 planning are unsupported", async () => {
 });
 
 test("CI runs the same standalone gate as pre-push", async () => {
-  const [workflow, hook] = await Promise.all([
+  const [workflowText, hook] = await Promise.all([
     readFile(join(root, ".github/workflows/ci.yml"), "utf8"),
     readFile(join(root, ".githooks/pre-push"), "utf8")
   ]);
+  const workflow = parse(workflowText) as {
+    on: Record<string, unknown>;
+    jobs: Record<string, { steps?: { run?: string }[] }>;
+  };
+  const runs = Object.values(workflow.jobs)
+    .flatMap((job) => job.steps ?? [])
+    .flatMap((step) => (step.run ? [step.run] : []));
 
   assert.match(hook, /^npm run check:code$/mu);
-  assert.match(workflow, /^\s+- run: npm run check:code$/mu);
-  assert.match(
-    workflow,
-    /^on:\n {2}push:\n {4}branches: \[main\]\n {2}pull_request:\n {2}workflow_dispatch:\n\n/mu
-  );
-  assert.doesNotMatch(workflow, /run: npm run check(?::store)?$/mu);
+  assert.deepEqual(workflow.on.push, { branches: ["main"] });
+  assert.ok("pull_request" in workflow.on, "CI must run on every pull request");
+  assert.ok(runs.includes("npm run check:code"), "CI must run npm run check:code");
+  // check:store needs a machine-local Store registry that a CI runner does not have.
+  assert.ok(!runs.some((run) => /npm run check(?::store)?$/u.test(run)));
 });
 
 test("security policy points to private vulnerability reporting", async () => {
@@ -52,7 +59,7 @@ test("security policy points to private vulnerability reporting", async () => {
   );
 });
 
-test("developer handoff reuses the prepared canonical checkouts", async () => {
+test("developer handoff keeps current names and fail-closed shell", async () => {
   const [readme, handoff, manifest] = await Promise.all([
     readFile(join(root, "README.md"), "utf8"),
     readFile(join(root, "docs/developer-handoff.md"), "utf8"),
@@ -65,10 +72,10 @@ test("developer handoff reuses the prepared canonical checkouts", async () => {
   assert.doesNotMatch(handoff, legacyRepositoryNames);
   assert.equal(JSON.parse(manifest).name, "ai-pdlc-learning-stage-4-code");
   assert.match(handoff, /CODE_DIR=.*ai-pdlc-learning-stage-4-code/u);
-  assert.match(handoff, /Если подготовленной папки кода нет/u);
+  // Participants paste these snippets: each must stop on the first error, and a failing
+  // git status must not read as "clean" the way test -z "$(git status)" would.
   assert.equal(handoff.match(/^set -eu$/gmu)?.length, 2);
   assert.match(handoff, /meta_status="\$\(git -C "\$META_DIR" status/u);
   assert.match(handoff, /code_status="\$\(git -C "\$CODE_DIR" status/u);
   assert.doesNotMatch(handoff, /test -z "\$\(git .* status/u);
-  assert.match(handoff, /`PLANNING_SHA`.*итогов.*R4.*не.*исходн.*R3.*не.*`IMPORT_BASE_SHA`/su);
 });

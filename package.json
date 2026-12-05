@@ -11,7 +11,7 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4174 --strictPort",
     "typecheck": "tsc --noEmit",
-    "test:runtime": "tsx --test test/calculator.test.ts",
+    "test:runtime": "tsx --test test/calculator.test.ts test/calculator-form.test.ts",
     "test:contract": "tsx --test test/repository-contract.test.ts",
     "test": "tsx --test test/*.test.ts",
     "validate:links": "tsx scripts/check-local-links.ts",
@@ -24,6 +24,7 @@
   "devDependencies": {
     "@fission-ai/openspec": "2.3.0",
     "@types/node": "^26.6.5",
+    "happy-dom": "^21.0.4",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.3.4"

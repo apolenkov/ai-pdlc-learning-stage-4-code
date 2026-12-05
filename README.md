@@ -16,7 +16,7 @@
 > Security Policy that blocks network access in the built page; one `check:code` gate shared by
 > CI and the pre-push hook. Design decisions are in [DESIGN.md](DESIGN.md).
 
-![Три состояния калькулятора: расчёт по примеру спецификации, ошибка у стёртой ставки, расчёт под 0 %](docs/media/demo.gif)
+![Три состояния калькулятора: расчет по примеру спецификации, ошибка у стертой ставки, расчет под 0 %](docs/media/demo.gif)
 
 ## Быстрый старт
 
@@ -36,7 +36,7 @@ npm run check:code   # типы, Biome, тесты, ссылки, privacy scan, 
 | [`src/calculator-form.ts`](src/calculator-form.ts) | Форма: пустое поле дает ошибку, а не ноль; ошибка очищает прежние результаты и переводит фокус на сводку |
 | [`test/calculator-form.test.ts`](test/calculator-form.test.ts) | Тесты формы на настоящем `index.html` (happy-dom): ошибки у полей, фокус, live-регион |
 | [`vite.config.ts`](vite.config.ts) | CSP собранной страницы с `connect-src 'none'`: запросы из скриптов блокирует сам браузер |
-| [`scripts/privacy-scan.ts`](scripts/privacy-scan.ts) | Поиск по шаблонам до сборки: секреты в файлах, которые могут попасть в коммит, сетевые API, хранилища и переходы на другие адреса в `src/`, чужие ресурсы в HTML и CSS. Правила покрыты тестами |
+| [`scripts/privacy-scan.ts`](scripts/privacy-scan.ts) | Поиск по шаблонам до сборки: секреты в файлах, которые могут попасть в коммит, сетевые API, хранилища и переходы на другие адреса в `src/` и `public/`, чужие ресурсы в HTML и CSS. Правила покрыты тестами |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Тот же `npm run check:code`, что и pre-push, на каждом pull request и на `main` |
 
 Решения о деньгах, округлении и границах ввода собраны в [DESIGN.md](DESIGN.md).
@@ -58,11 +58,13 @@ npm run check:code   # типы, Biome, тесты, ссылки, privacy scan, 
 | 1 000 ₽, 0 %, 240 мес. | 4 ₽ | 960 ₽ | −40 ₽ |
 | 1 ₽, 0 %, 12 мес. | 0 ₽ | 0 ₽ | −1 ₽ |
 
-Принятая спецификация этого не запрещает. Исправляет практикум: Change `limit-credit-amount`
-по [замыслу о лимите суммы](https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/blob/main/intents/intent-2-credit-limit.md) вводит диапазон от 10 000 до 100 000 000 ₽ и последний
-платеж, который сводит итог. Участники сначала принимают Change в требованиях и потом реализуют
-здесь, поэтому исходная версия его не содержит. Тесты закрепляют текущее поведение в
-[test/calculator.test.ts](test/calculator.test.ts), пока Change его не заменит.
+Принятая спецификация требует округлять до рубля платеж, а как считать итог, не говорит.
+Итоги из неокругленного платежа требуют отдельного изменения спецификации, такого как Change
+[`add-payment-summary`](https://github.com/apolenkov/ai-pdlc-learning-stage-1/tree/a304386b1a33d160cbc297de2812ddeaeddfe380/openspec/changes/add-payment-summary) на первом этапе курса.
+Change `limit-credit-amount` по [замыслу о лимите суммы](https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/blob/main/intents/intent-2-credit-limit.md) формулу не меняет:
+он вводит диапазон от 10 000 до 100 000 000 ₽. Суммы из двух последних строк станут ошибкой,
+первая строка останется как есть. Тесты закрепляют текущее поведение в
+[test/calculator.test.ts](test/calculator.test.ts).
 
 ## Как пройти практикум
 

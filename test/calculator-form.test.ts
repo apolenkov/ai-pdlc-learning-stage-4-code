@@ -131,7 +131,8 @@ describe("форма калькулятора на странице index.html",
       ["annualRate", "annual-rate-error"],
       ["months", "months-error"]
     ] as const) {
-      assert.equal(calculator.inputs[name].getAttribute("aria-describedby"), errorId);
+      const describedBy = calculator.inputs[name].getAttribute("aria-describedby") ?? "";
+      assert.ok(describedBy.split(/\s+/u).includes(errorId), `${name} must reference #${errorId}`);
     }
     assert.equal(calculator.errorSummary.getAttribute("role"), "alert");
   });

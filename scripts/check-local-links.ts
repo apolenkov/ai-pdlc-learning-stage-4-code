@@ -38,11 +38,13 @@ export function findBrokenLinks(root: string): string[] {
   )) {
     const isMarkdown = extname(file) === ".md";
     const source = readFileSync(file, "utf8");
-    // Code is an example, not a link: fenced blocks (also indented or with ~~~) and inline spans.
+    // Code is an example, not a link: fenced blocks (``` or ~~~, the closing fence may be longer)
+    // and inline spans with any number of backticks. Indented code blocks are not stripped; a link
+    // example there fails the check, so put examples in a fenced block.
     const content = isMarkdown
       ? source
-          .replace(/^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*$/gmu, "")
-          .replace(/`[^`\n]*`/gu, "")
+          .replace(/^[ \t]*((`|~)\2{2,})[^\n]*\n[\s\S]*?^[ \t]*\1\2*[ \t]*$/gmu, "")
+          .replace(/(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?[^`]\1(?!`)/gu, "")
       : source;
     const targets = [
       ...content.matchAll(/\[[^\]]*\]\(([^)]+)\)/g),

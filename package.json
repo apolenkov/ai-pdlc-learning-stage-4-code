@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
   "allowScripts": {
     "esbuild": true
   },
@@ -11,17 +14,20 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4174 --strictPort",
     "typecheck": "tsc --noEmit",
+    "lint": "biome check",
+    "format": "biome format --write",
     "test:runtime": "tsx --test test/calculator.test.ts test/calculator-form.test.ts",
     "test:contract": "tsx --test test/repository-contract.test.ts",
     "test": "tsx --test test/*.test.ts",
     "validate:links": "tsx scripts/check-local-links.ts",
     "privacy:scan": "tsx scripts/privacy-scan.ts",
-    "check:code": "npm run typecheck && npm test && npm run validate:links && npm run privacy:scan && npm run build",
+    "check:code": "npm run typecheck && npm run lint && npm test && npm run validate:links && npm run privacy:scan && npm run build",
     "check:store": "tsx scripts/check-openspec-store.ts",
     "check": "npm run check:code && npm run check:store",
     "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
     "@fission-ai/openspec": "2.3.0",
     "@types/node": "^26.6.5",
     "happy-dom": "^21.0.4",

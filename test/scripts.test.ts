@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -60,6 +61,24 @@ describe("privacy scan", () => {
     ]);
   });
 
+  it("allows .env.example as a file but scans what it contains", async (t) => {
+    const root = await fixture(t, { ".env.example": `TOKEN=${fake("gh" + "p_")}` });
+    assert.deepEqual(findPrivacyIssues(root), [".env.example: GitHub-токен"]);
+  });
+
+  it("in a git checkout skips ignored files but scans untracked ones", async (t) => {
+    const root = await fixture(t, {
+      ".gitignore": "coverage/\n.env\n",
+      ".env": `TOKEN=${fake("gh" + "p_")}`,
+      "coverage/index.html": "<script>window.report = 1</script>",
+      "coverage/page.md": "[gone](missing.md)",
+      "src/new.ts": "await fetch('/x');"
+    });
+    execFileSync("git", ["init", "--quiet"], { cwd: root });
+    assert.deepEqual(findPrivacyIssues(root), ["src/new.ts: найден сетевой API"]);
+    assert.deepEqual(findBrokenLinks(root), []);
+  });
+
   it("allows an npm token taken from the environment", async (t) => {
     const root = await fixture(t, {
       ".npmrc": `//registry.npmjs.org/:${"_auth" + "Token"}=\${NPM_TOKEN}`
@@ -73,13 +92,15 @@ describe("privacy scan", () => {
       "src/b.ts": "localStorage.setItem('k', 'v');",
       "src/c.ts": "await import('./later.ts');",
       "src/d.ts": "new Image().src = '/pixel';",
+      "src/e.ts": "window.open('https://example.org/?amount=' + amount);",
       "test/e.ts": "await fetch('/allowed-outside-src');"
     });
     assert.deepEqual(findPrivacyIssues(root).sort(), [
       "src/a.ts: найден сетевой API",
       "src/b.ts: найдено хранилище браузера",
       "src/c.ts: найдена загрузка внешнего ресурса",
-      "src/d.ts: найдена загрузка внешнего ресурса"
+      "src/d.ts: найдена загрузка внешнего ресурса",
+      "src/e.ts: найден переход на другой адрес"
     ]);
   });
 
@@ -114,9 +135,23 @@ describe("local link check", () => {
     assert.deepEqual(findBrokenLinks(root), []);
   });
 
-  it("reports missing targets, but not shell examples in fenced blocks", async (t) => {
+  it("treats any URL scheme and //host as external", async (t) => {
     const root = await fixture(t, {
-      "README.md": "[gone](missing.md)\n\n```bash\necho [x](not-a-link.md)\n```\n",
+      "README.md":
+        "[a](HTTPS://EXAMPLE.ORG) [b](tel:+10000000000) [c](ftp://example.org/f) [d](//cdn.example.org/x)"
+    });
+    assert.deepEqual(findBrokenLinks(root), []);
+  });
+
+  it("reports missing targets, but not code examples", async (t) => {
+    const root = await fixture(t, {
+      "README.md": [
+        "[gone](missing.md)",
+        "```bash\necho [x](not-a-link.md)\n```",
+        "~~~\n[y](not-a-link.md)\n~~~",
+        "- item\n\n  ```md\n  [z](not-a-link.md)\n  ```",
+        "Inline `[w](not-a-link.md)` code."
+      ].join("\n\n"),
       "index.html": '<a href="docs/">docs</a>',
       "docs/guide.md": "# Guide"
     });

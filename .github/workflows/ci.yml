@@ -1,5 +1,5 @@
 # The standalone service gate: the same `npm run check:code` as the pre-push hook
-# (types, runtime and repository-contract tests, local links, privacy scan, build).
+# (types, Biome lint, runtime and repository-contract tests, local links, privacy scan, build).
 # `npm run check:store` needs a machine-local OpenSpec Store registry, so it stays a local check.
 name: CI
 

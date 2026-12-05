@@ -1,12 +1,56 @@
-# Практикум разработки: сервис, который читает требования из OpenSpec Store
+# Практикум разработки: кредитный калькулятор по требованиям из OpenSpec Store
 
 [![CI](https://github.com/apolenkov/ai-pdlc-learning-stage-4-code/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/apolenkov/ai-pdlc-learning-stage-4-code/actions/workflows/ci.yml)
 
-Это сервисный репозиторий кредитного калькулятора: код и runtime-тесты. Он завершает маршрут курса
-после шагов 1–5 и 6а/6б: требования принимаются в соседнем метарепозитории, а здесь разработчик
-реализует принятый Change.
+Сервисный репозиторий курса [AI PDLC Learning](https://apolenkov.github.io/ai-pdlc-learning/):
+код и тесты кредитного калькулятора. Требования к нему хранятся отдельно, в OpenSpec Store
+соседнего репозитория
+[`ai-pdlc-learning-stage-4-requirements`](https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements).
+Здесь разработчик реализует принятый Change и подтверждает результат проверками.
 
-![Расчет платежа в кредитном калькуляторе и проверка тестами](docs/media/demo.gif)
+> **In English.** A teaching template from the AI PDLC Learning course: a small TypeScript and
+> Vite loan calculator whose requirements live in a separate OpenSpec store. This repository holds
+> only the code, the tests and the CI gate; course participants implement an accepted change here.
+> Worth a look: the annuity formula that stays finite on extreme inputs, form tests on the real
+> page, one `check:code` gate shared by CI and the pre-push hook, and a privacy scan that keeps
+> network and storage APIs out of `src/`.
+
+![Три состояния калькулятора: расчёт по примеру спецификации, ошибка у стёртой ставки, расчёт под 0 %](docs/media/demo.gif)
+
+## Быстрый старт
+
+```bash
+nvm use              # Node 26 из .nvmrc
+npm ci
+npm run dev          # http://127.0.0.1:4173
+npm run check:code   # типы, Biome, тесты, ссылки, privacy scan, сборка
+```
+
+## Что посмотреть в коде
+
+| Где | Что там |
+| --- | --- |
+| [`src/calculator.ts`](src/calculator.ts) | Аннуитетная формула через `expm1` и `log1p`: степень не переполняется на больших сроках, малая ставка не теряется в точности. Одни правила проверки ввода для расчёта и формы |
+| [`src/calculator-form.ts`](src/calculator-form.ts) | Форма: пустое поле — ошибка, а не ноль; ошибка очищает все прежние результаты и переводит фокус на сводку |
+| [`test/calculator-form.test.ts`](test/calculator-form.test.ts) | Тесты формы на настоящем `index.html` (happy-dom); рядом тесты расчёта и контрактные тесты границ репозитория |
+| [`scripts/privacy-scan.ts`](scripts/privacy-scan.ts) | Требование «данные не покидают браузер» проверяется автоматически: сетевые API, хранилища браузера и секреты не проходят |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Тот же `npm run check:code`, что и pre-push, на каждом pull request и на `main` |
+
+Курс учит работать с ИИ-агентами, поэтому в репозитории есть файлы для них: `AGENTS.md` —
+правила для агента участника, `.agents/skills` — инструкции OpenSpec, которые генерирует
+`openspec update`. Это не код продукта и не требования.
+
+## Известное поведение исходной версии
+
+Платёж округляется до рубля, а общая сумма равна платежу, умноженному на срок. Если сумма не
+делится на срок нацело, итог расходится с суммой кредита на несколько рублей: 10 001 ₽ под 0 % на
+2 месяца дают платёж 5 001 ₽ и итог 10 002 ₽. Правило «последний платёж округляется, чтобы сумма
+сошлась» вводит Change `limit-credit-amount` в практикуме: его сначала принимают в требованиях,
+затем реализуют здесь. Исходная версия, с которой начинают участники, этого правила не содержит.
+
+## Как пройти практикум
+
+Репозиторий завершает маршрут курса после шагов 1–5 и 6а/6б.
 
 | | |
 | --- | --- |

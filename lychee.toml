@@ -1,0 +1,5 @@
+# Local links and anchors only: no network, so the pre-push hook and CI behave the same.
+# Run: npm run validate:links (needs lychee: brew install lychee).
+offline = true
+include_fragments = "full"
+no_progress = true

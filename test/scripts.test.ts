@@ -70,9 +70,14 @@ describe("privacy scan", () => {
   it("allows .env.example in any folder but scans what it contains", async (t) => {
     const root = await fixture(t, {
       ".env.example": `TOKEN=${fake("gh" + "p_")}`,
-      "app/.env.example": "TOKEN="
+      "app/.env.example": "TOKEN=",
+      ".workspace/.env.example": "TOKEN="
     });
-    assert.deepEqual(findPrivacyIssues(root), [".env.example: GitHub-токен"]);
+    // The template exception lifts only the .env rule: .workspace/ stays forbidden.
+    assert.deepEqual(findPrivacyIssues(root).sort(), [
+      ".env.example: GitHub-токен",
+      "запрещённый файл: .workspace/.env.example"
+    ]);
   });
 
   it("in a project kept as a subfolder of a checkout still skips what .gitignore lists", async (t) => {
@@ -85,17 +90,27 @@ describe("privacy scan", () => {
     assert.deepEqual(findPrivacyIssues(join(root, "pkg")), ["src/a.ts: найден сетевой API"]);
   });
 
-  it("scans every file of a folder without its own .git, even inside another checkout", async (t) => {
+  it("scans every file of a folder that an enclosing checkout ignores", async (t) => {
     const root = await fixture(t, {
       ".gitignore": "dist/\n",
+      "dist/unpacked/README.md": "# Unpacked",
       "dist/unpacked/.env": "LOCAL=1",
       "dist/unpacked/src/a.ts": "await fetch('/x');"
     });
     git(root, "init", "--quiet");
+    // A file force-added inside the ignored folder does not switch the scan back to git's list.
+    git(root, "add", "--force", "dist/unpacked/README.md");
     assert.deepEqual(findPrivacyIssues(join(root, "dist/unpacked")).sort(), [
       "src/a.ts: найден сетевой API",
       "запрещённый файл: .env"
     ]);
+  });
+
+  it("finds nothing to scan in a checkout whose files are all ignored", async (t) => {
+    const root = await fixture(t, { ".env": "LOCAL=1" });
+    git(root, "init", "--quiet");
+    await writeFile(join(root, ".git/info/exclude"), "*\n");
+    assert.deepEqual(findPrivacyIssues(root), []);
   });
 
   it("in a git checkout skips ignored files but scans untracked ones", async (t) => {

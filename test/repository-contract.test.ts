@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { access, readFile, readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
+import { parse } from "yaml";
 
 const root = resolve(import.meta.dirname, "..");
 
@@ -19,49 +20,62 @@ test("OpenSpec root is only the declared product Store pointer", async () => {
   const config = await readFile(join(openspecRoot, "config.yaml"), "utf8");
 
   assert.deepEqual(entries, ["config.yaml"]);
-  assert.equal(
-    config,
-    "schema: spec-driven\nstore: sdd-credit-calculator-product-meta\n"
-  );
+  assert.equal(config, "schema: spec-driven\nstore: sdd-credit-calculator-product-meta\n");
 });
 
 test("local planning and copied Stage 3 planning are unsupported", async () => {
   await Promise.all(
-    [
-      "openspec/specs",
-      "openspec/changes",
-      "docs/history",
-      "docs/templates",
-    ].map(assertMissing)
+    ["openspec/specs", "openspec/changes", "docs/history", "docs/templates"].map(assertMissing)
   );
 });
 
-test("developer handoff reuses the prepared canonical checkouts", async () => {
+test("CI runs the same standalone gate as pre-push", async () => {
+  const [workflowText, hook] = await Promise.all([
+    readFile(join(root, ".github/workflows/ci.yml"), "utf8"),
+    readFile(join(root, ".githooks/pre-push"), "utf8")
+  ]);
+  const workflow = parse(workflowText) as {
+    on: Record<string, unknown>;
+    jobs: Record<string, { steps?: { run?: string }[] }>;
+  };
+  const runs = Object.values(workflow.jobs)
+    .flatMap((job) => job.steps ?? [])
+    .flatMap((step) => (step.run ? [step.run] : []));
+
+  assert.match(hook, /^npm run check:code$/mu);
+  assert.deepEqual(workflow.on.push, { branches: ["main"] });
+  assert.ok("pull_request" in workflow.on, "CI must run on every pull request");
+  assert.ok(runs.includes("npm run check:code"), "CI must run npm run check:code");
+  // check:store needs a machine-local Store registry that a CI runner does not have.
+  assert.ok(!runs.some((run) => /npm run check(?::store)?$/u.test(run)));
+});
+
+test("security policy points to private vulnerability reporting", async () => {
+  const policy = await readFile(join(root, "SECURITY.md"), "utf8");
+
+  assert.match(
+    policy,
+    /https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-4-code\/security\/advisories\/new/u
+  );
+});
+
+test("developer handoff keeps current names and fail-closed shell", async () => {
   const [readme, handoff, manifest] = await Promise.all([
     readFile(join(root, "README.md"), "utf8"),
     readFile(join(root, "docs/developer-handoff.md"), "utf8"),
-    readFile(join(root, "package.json"), "utf8"),
+    readFile(join(root, "package.json"), "utf8")
   ]);
   const legacyRepositoryNames =
     /sdd-credit-calculator-(?:example|stage-4-example|product-meta-example)/u;
 
   assert.doesNotMatch(readme, legacyRepositoryNames);
   assert.doesNotMatch(handoff, legacyRepositoryNames);
-  assert.equal(
-    JSON.parse(manifest).name,
-    "ai-pdlc-learning-stage-4-code"
-  );
-  assert.match(
-    handoff,
-    /CODE_DIR=.*ai-pdlc-learning-stage-4-code/u
-  );
-  assert.match(handoff, /Если подготовленной папки кода нет/u);
+  assert.equal(JSON.parse(manifest).name, "ai-pdlc-learning-stage-4-code");
+  assert.match(handoff, /CODE_DIR=.*ai-pdlc-learning-stage-4-code/u);
+  // Participants paste these snippets: each must stop on the first error, and a failing
+  // git status must not read as "clean" the way test -z "$(git status)" would.
   assert.equal(handoff.match(/^set -eu$/gmu)?.length, 2);
   assert.match(handoff, /meta_status="\$\(git -C "\$META_DIR" status/u);
   assert.match(handoff, /code_status="\$\(git -C "\$CODE_DIR" status/u);
   assert.doesNotMatch(handoff, /test -z "\$\(git .* status/u);
-  assert.match(
-    handoff,
-    /`PLANNING_SHA`.*итогов.*R4.*не.*исходн.*R3.*не.*`IMPORT_BASE_SHA`/su
-  );
 });

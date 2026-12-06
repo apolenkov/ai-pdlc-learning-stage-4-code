@@ -1,10 +1,76 @@
-# Практикум разработки: сервис, который читает требования из OpenSpec Store
+# Практикум разработки: кредитный калькулятор по требованиям из OpenSpec Store
 
-Это сервисный репозиторий кредитного калькулятора: код и runtime-тесты. Он завершает маршрут курса
-после шагов 1–5 и 6а/6б: требования принимаются в соседнем метарепозитории, а здесь разработчик
-реализует принятый Change.
+[![CI](https://github.com/apolenkov/ai-pdlc-learning-stage-4-code/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/apolenkov/ai-pdlc-learning-stage-4-code/actions/workflows/ci.yml)
 
-![Расчет платежа в кредитном калькуляторе и проверка тестами](docs/media/demo.gif)
+Сервисный репозиторий курса [AI PDLC Learning](https://apolenkov.github.io/ai-pdlc-learning/):
+код и тесты кредитного калькулятора. Требования к нему хранятся отдельно, в OpenSpec Store
+соседнего репозитория
+[`ai-pdlc-learning-stage-4-requirements`](https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements).
+Здесь разработчик реализует принятый Change и подтверждает результат проверками.
+
+> **In English.** A teaching template from the AI PDLC Learning course: a small TypeScript and
+> Vite loan calculator whose requirements live in a separate OpenSpec store. This repository holds
+> only the code, the tests and the CI gate; course participants implement an accepted change here.
+> Worth a look: an annuity formula built on `expm1` and `log1p`, checked against independently
+> computed reference values and fast-check properties; form tests on the real page; a Content
+> Security Policy that blocks network access in the built page, confirmed by a Playwright test in
+> real Chrome; one `check:code` gate shared by CI and the pre-push hook. Design decisions are in [DESIGN.md](DESIGN.md).
+
+![Три состояния калькулятора: расчет по примеру спецификации, ошибка у стертой ставки, расчет под 0 %](docs/media/demo.gif)
+
+## Быстрый старт
+
+```bash
+nvm use              # Node 26 из .nvmrc
+npm ci
+npm run dev          # http://127.0.0.1:4173
+npm run check:code   # типы, Biome, тесты, ссылки, privacy scan, сборка
+npm run test:e2e     # собранная страница в установленном Chrome
+```
+
+## Что посмотреть в коде
+
+| Где | Что там |
+| --- | --- |
+| [`src/calculator.ts`](src/calculator.ts) | Аннуитетная формула через `expm1` и `log1p`: при ставке около нуля нет деления на ноль, на длинном сроке степень не переполняется. Одни правила проверки ввода для расчета и формы |
+| [`test/calculator.test.ts`](test/calculator.test.ts) | Восемь эталонов, посчитанных независимо десятичной арифметикой, и свойства на fast-check: точность до полрубля, рост платежа со ставкой, целые рубли на любом допустимом вводе |
+| [`src/calculator-form.ts`](src/calculator-form.ts) | Форма: пустое поле дает ошибку, а не ноль; ошибка очищает прежние результаты и переводит фокус на сводку |
+| [`test/calculator-form.test.ts`](test/calculator-form.test.ts) | Тесты формы на настоящем `index.html` (happy-dom): ошибки у полей, фокус, live-регион |
+| [`e2e/calculator.spec.ts`](e2e/calculator.spec.ts) | Собранная страница в настоящем Chrome: расчет, ошибка у пустой ставки, ни одного запроса на чужой адрес, CSP отклоняет `fetch` из скрипта страницы. В CI это отдельная задача, pre-push ее не запускает |
+| [`vite.config.ts`](vite.config.ts) | CSP собранной страницы с `connect-src 'none'`: запросы из скриптов блокирует сам браузер |
+| [`scripts/privacy-scan.ts`](scripts/privacy-scan.ts) | Поиск по шаблонам до сборки: секреты в файлах, которые могут попасть в коммит, сетевые API, хранилища и переходы на другие адреса в `src/` и `public/`, чужие ресурсы в HTML и CSS. Правила покрыты тестами |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Тот же `npm run check:code`, что и pre-push, на каждом pull request и на `main` |
+
+Решения о деньгах, округлении и границах ввода собраны в [DESIGN.md](DESIGN.md).
+
+Курс учит работать с ИИ-агентами, поэтому в репозитории есть файлы для них. `AGENTS.md` содержит
+правила для агента участника, `.agents/skills` хранит инструкции OpenSpec, которые генерирует
+`openspec update`. [REVIEW.md](REVIEW.md) задает правила ревью, общие для репозиториев автора:
+ревьюер не автор изменения, работу одной ИИ-модели проверяет другая. Эти файлы не относятся к
+коду продукта и требованиям.
+
+## Известное поведение исходной версии
+
+Платеж округляется до рубля, а итог равен платежу, умноженному на срок. Поэтому итог расходится с
+суммой кредита до половины рубля за каждый месяц срока:
+
+| Сумма, ставка, срок | Платеж | Итог | Переплата |
+| --- | --- | --- | --- |
+| 10 001 ₽, 0 %, 2 мес. | 5 001 ₽ | 10 002 ₽ | 1 ₽ |
+| 1 000 ₽, 0 %, 240 мес. | 4 ₽ | 960 ₽ | −40 ₽ |
+| 1 ₽, 0 %, 12 мес. | 0 ₽ | 0 ₽ | −1 ₽ |
+
+Принятая спецификация требует округлять до рубля платеж, а как считать итог, не говорит.
+Итоги из неокругленного платежа требуют отдельного изменения спецификации, такого как Change
+[`add-payment-summary`](https://github.com/apolenkov/ai-pdlc-learning-stage-1/tree/a304386b1a33d160cbc297de2812ddeaeddfe380/openspec/changes/add-payment-summary) из примера дополнения 3-ИИ курса.
+Change `limit-credit-amount` по [замыслу о лимите суммы](https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/blob/main/intents/intent-2-credit-limit.md) формулу не меняет:
+он вводит диапазон от 10 000 до 100 000 000 ₽. Суммы из двух последних строк станут ошибкой,
+первая строка останется как есть. Тесты закрепляют текущее поведение в
+[test/calculator.test.ts](test/calculator.test.ts).
+
+## Как пройти практикум
+
+Репозиторий завершает маршрут курса после шагов 1–5 и 6а/6б.
 
 | | |
 | --- | --- |
@@ -83,8 +149,9 @@ npm run check:store
 и один и тот же ожидаемый root. Число Changes, требований, сценариев и tasks
 берётся из принятого planning, а не из этого шаблона.
 
-`npm run check:code` — автономный CI-gate: типы, runtime- и repository-contract
-тесты, ссылки, privacy и build. Он проверяет форму config-only pointer, но не
+`npm run check:code` — автономный gate: типы, runtime- и repository-contract
+тесты, ссылки, privacy и build. Его запускают pre-push и
+[CI](.github/workflows/ci.yml) на каждом pull request и на `main`. Он проверяет форму config-only pointer, но не
 доступность machine-local Store. `npm run check:store` запускает implicit
 `list` и `status --all` и требует уже зарегистрированный Store. Полная локальная
 проверка `npm run check` объединяет оба gate.
@@ -97,4 +164,5 @@ Apply разрешён только после того, как review треб�
 доступны только read-only проверки; код, тесты и Store tasks не меняются.
 
 Подробная последовательность — в [передаче разработчику](docs/developer-handoff.md).
-Проект синтетический: расчёт не является банковским предложением.
+Проект синтетический: расчёт не является банковским предложением. Об уязвимостях
+сообщайте закрыто, как описано в [SECURITY.md](SECURITY.md).

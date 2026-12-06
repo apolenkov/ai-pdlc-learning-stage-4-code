@@ -26,7 +26,7 @@ type OpenSpecResult = {
 function runJson(arguments_: string[]): OpenSpecResult {
   const result = spawnSync(process.execPath, [openSpecEntrypoint, ...arguments_], {
     cwd: root,
-    encoding: "utf8",
+    encoding: "utf8"
   });
 
   if (result.error) throw result.error;
@@ -46,19 +46,14 @@ function declaredRoot(result: OpenSpecResult, command: string): StoreRoot {
     "sdd-credit-calculator-product-meta",
     `${command}: root.store_id`
   );
-  assert.equal(typeof result.root?.path, "string", `${command}: root.path`);
-  assert.ok((result.root?.path as string).length > 0, `${command}: root.path`);
+  const path = result.root?.path;
+  assert.ok(typeof path === "string" && path.length > 0, `${command}: root.path`);
   assert.ok(Array.isArray(result.changes), `${command}: changes`);
   return result.root;
 }
 
 const listRoot = declaredRoot(runJson(["list", "--json"]), "list");
-const statusRoot = declaredRoot(
-  runJson(["status", "--all", "--json"]),
-  "status --all"
-);
+const statusRoot = declaredRoot(runJson(["status", "--all", "--json"]), "status --all");
 
 assert.equal(statusRoot.path, listRoot.path, "list/status Store root mismatch");
-console.log(
-  "Store pointer verified: declared sdd-credit-calculator-product-meta is available."
-);
+console.log("Store pointer verified: declared sdd-credit-calculator-product-meta is available.");

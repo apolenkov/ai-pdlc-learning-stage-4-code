@@ -17,10 +17,10 @@ async function assertMissing(relativePath: string): Promise<void> {
 test("OpenSpec root is only the declared product Store pointer", async () => {
   const openspecRoot = join(root, "openspec");
   const entries = (await readdir(openspecRoot)).sort();
-  const config = await readFile(join(openspecRoot, "config.yaml"), "utf8");
+  const config = parse(await readFile(join(openspecRoot, "config.yaml"), "utf8"));
 
   assert.deepEqual(entries, ["config.yaml"]);
-  assert.equal(config, "schema: spec-driven\nstore: sdd-credit-calculator-product-meta\n");
+  assert.deepEqual(config, { schema: "spec-driven", store: "sdd-credit-calculator-product-meta" });
 });
 
 test("local planning and copied Stage 3 planning are unsupported", async () => {
@@ -73,8 +73,14 @@ test("developer handoff keeps current names and fail-closed shell", async () => 
   assert.equal(JSON.parse(manifest).name, "ai-pdlc-learning-stage-4-code");
   assert.match(handoff, /CODE_DIR=.*ai-pdlc-learning-stage-4-code/u);
   // Participants paste these snippets: each must stop on the first error, and a failing
-  // git status must not read as "clean" the way test -z "$(git status)" would.
-  assert.equal(handoff.match(/^set -eu$/gmu)?.length, 2);
+  // git status must not read as "clean" the way test -z "$(git status)" would. A block that checks
+  // state with `test` or changes it with `git clone` or `git switch` has to begin with set -eu.
+  const blocks = [...handoff.matchAll(/^```bash\n([\s\S]*?)^```$/gmu)].map(([, body = ""]) => body);
+  const guarded = blocks.filter((body) => /^(?:test |git clone |git -C \S+ switch )/mu.test(body));
+  assert.ok(guarded.length >= 2, "the handoff must keep its checking and recovery blocks");
+  for (const body of guarded) {
+    assert.ok(body.startsWith("set -eu\n"), `a handoff block must begin with set -eu:\n${body}`);
+  }
   assert.match(handoff, /meta_status="\$\(git -C "\$META_DIR" status/u);
   assert.match(handoff, /code_status="\$\(git -C "\$CODE_DIR" status/u);
   assert.doesNotMatch(handoff, /test -z "\$\(git .* status/u);

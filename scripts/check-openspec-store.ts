@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const root = resolve(import.meta.dirname, "..");
 const openSpecEntrypoint = resolve(
@@ -39,7 +40,7 @@ function runJson(arguments_: string[]): OpenSpecResult {
   return JSON.parse(result.stdout) as OpenSpecResult;
 }
 
-function declaredRoot(result: OpenSpecResult, command: string): StoreRoot {
+export function declaredRoot(result: OpenSpecResult, command: string): StoreRoot {
   assert.equal(result.root?.source, "declared", `${command}: root.source`);
   assert.equal(
     result.root?.store_id,
@@ -52,8 +53,10 @@ function declaredRoot(result: OpenSpecResult, command: string): StoreRoot {
   return result.root;
 }
 
-const listRoot = declaredRoot(runJson(["list", "--json"]), "list");
-const statusRoot = declaredRoot(runJson(["status", "--all", "--json"]), "status --all");
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const listRoot = declaredRoot(runJson(["list", "--json"]), "list");
+  const statusRoot = declaredRoot(runJson(["status", "--all", "--json"]), "status --all");
 
-assert.equal(statusRoot.path, listRoot.path, "list/status Store root mismatch");
-console.log("Store pointer verified: declared sdd-credit-calculator-product-meta is available.");
+  assert.equal(statusRoot.path, listRoot.path, "list/status Store root mismatch");
+  console.log("Store pointer verified: declared sdd-credit-calculator-product-meta is available.");
+}

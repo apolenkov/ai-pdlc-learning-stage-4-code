@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { describe, it, type TestContext } from "node:test";
 import { findBrokenLinks } from "../scripts/check-local-links.ts";
+import { declaredRoot } from "../scripts/check-openspec-store.ts";
 import { installHooks } from "../scripts/install-hooks.ts";
 import { findPrivacyIssues } from "../scripts/privacy-scan.ts";
 import { gitEnvironment } from "../scripts/repository-files.ts";
@@ -280,5 +281,30 @@ describe("pre-push hook installation", () => {
     git(outer, "init", "-q");
     assert.equal(installHooks(join(outer, "project")), false);
     assert.equal(localHooksPath(outer), undefined);
+  });
+});
+
+describe("OpenSpec Store pointer check", () => {
+  const store = "sdd-credit-calculator-product-meta";
+  const declared = { source: "declared", store_id: store, path: "/meta" };
+
+  it("returns the root of the declared Store", () => {
+    assert.equal(declaredRoot({ root: declared, changes: [] }, "list"), declared);
+  });
+
+  it("names the command and the field that differs", () => {
+    const cases: [Parameters<typeof declaredRoot>[0], string][] = [
+      [{ root: { ...declared, source: "registered" }, changes: [] }, "list: root.source"],
+      [{ root: { ...declared, store_id: "other-store" }, changes: [] }, "list: root.store_id"],
+      [{ root: { ...declared, path: "" }, changes: [] }, "list: root.path"],
+      [{ root: declared, changes: "none" }, "list: changes"],
+      [{ changes: [] }, "list: root.source"]
+    ];
+    for (const [result, message] of cases) {
+      assert.throws(
+        () => declaredRoot(result, "list"),
+        (error: Error) => error.message.startsWith(message)
+      );
+    }
   });
 });

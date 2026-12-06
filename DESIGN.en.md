@@ -70,9 +70,10 @@ package. See `npm help install-scripts`.
 `privacy:scan` catches those, and the other violations, earlier, in the code. Details are in
 [SECURITY.md](SECURITY.md).
 
-**Home-grown checks.** `privacy:scan` and the link check are short Node scripts without binary
-dependencies: `npm ci` stays the only installation step, and the pre-push hook works without a
-network. They catch a stray token, a forbidden file and a network API in `src/` and `public/` of the
-teaching template. They are not a replacement for `gitleaks` and GitHub secret scanning: a production
-project should enable those and keep the script for the rules of this repository. The ban on
-network requests is enforced by the CSP, the build test and the test in Chrome.
+**Home-grown checks.** `privacy:scan` is a short Node script without binary dependencies: `npm ci`
+stays the only installation step for `check:code`, and the pre-push hook works without a network. It
+catches a forbidden file and a network API in `src/` and `public/` of the teaching template.
+gitleaks searches the whole history for secrets and lychee checks local links and anchors: CI runs
+both as separate jobs, and `npm run secrets:scan` and `npm run validate:links` run them locally
+(the programs themselves are needed). The ban on network requests is enforced by the CSP, the build
+test and the test in Chrome.

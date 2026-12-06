@@ -9,10 +9,10 @@ const patched = [8, 0, 2] as const;
 type Lock = { packages: Record<string, { version?: string }> };
 
 function atLeast(version: string | undefined, minimum: readonly number[]): boolean {
-  const parts = (version ?? "").split("-")[0].split(".").map(Number);
-  for (let index = 0; index < minimum.length; index += 1) {
+  const parts = (version ?? "").split("-", 1)[0]?.split(".").map(Number) ?? [];
+  for (const [index, wanted] of minimum.entries()) {
     const part = parts[index] ?? 0;
-    if (part !== minimum[index]) return part > minimum[index];
+    if (part !== wanted) return part > wanted;
   }
   return true;
 }

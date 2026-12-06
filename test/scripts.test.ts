@@ -70,9 +70,14 @@ describe("privacy scan", () => {
   it("allows .env.example in any folder but scans what it contains", async (t) => {
     const root = await fixture(t, {
       ".env.example": `TOKEN=${fake("gh" + "p_")}`,
-      "app/.env.example": "TOKEN="
+      "app/.env.example": "TOKEN=",
+      ".workspace/.env.example": "TOKEN="
     });
-    assert.deepEqual(findPrivacyIssues(root), [".env.example: GitHub-токен"]);
+    // The template exception lifts only the .env rule: .workspace/ stays forbidden.
+    assert.deepEqual(findPrivacyIssues(root).sort(), [
+      ".env.example: GitHub-токен",
+      "запрещённый файл: .workspace/.env.example"
+    ]);
   });
 
   it("in a project kept as a subfolder of a checkout still skips what .gitignore lists", async (t) => {
@@ -85,7 +90,7 @@ describe("privacy scan", () => {
     assert.deepEqual(findPrivacyIssues(join(root, "pkg")), ["src/a.ts: найден сетевой API"]);
   });
 
-  it("scans every file of a folder without its own .git, even inside another checkout", async (t) => {
+  it("scans every file of a folder for which git lists nothing, such as an ignored one", async (t) => {
     const root = await fixture(t, {
       ".gitignore": "dist/\n",
       "dist/unpacked/.env": "LOCAL=1",
@@ -96,6 +101,16 @@ describe("privacy scan", () => {
       "src/a.ts: найден сетевой API",
       "запрещённый файл: .env"
     ]);
+  });
+
+  it("keeps a whitelist .gitignore of a project kept inside a checkout", async (t) => {
+    const root = await fixture(t, {
+      "pkg/.gitignore": "*\n!.gitignore\n!src/\n!src/**\n",
+      "pkg/.env": "LOCAL=1",
+      "pkg/src/a.ts": "await fetch('/x');"
+    });
+    git(root, "init", "--quiet");
+    assert.deepEqual(findPrivacyIssues(join(root, "pkg")), ["src/a.ts: найден сетевой API"]);
   });
 
   it("in a git checkout skips ignored files but scans untracked ones", async (t) => {

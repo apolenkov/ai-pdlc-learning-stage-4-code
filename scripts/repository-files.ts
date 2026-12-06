@@ -23,8 +23,9 @@ function walk(directory: string): string[] {
 /**
  * Files that can reach a commit: tracked plus untracked but not ignored, so local reports such as
  * coverage/ do not fail the checks. This also holds for a project kept as a subfolder of a larger
- * checkout. Outside git, or in a folder that an enclosing checkout ignores (an unpacked archive in
- * dist/, for which git lists nothing), every file counts.
+ * checkout. Outside git, or when git lists nothing, every file counts: a folder that an enclosing
+ * checkout ignores (an unpacked archive in dist/) would otherwise pass without being read. If git
+ * lists anything, its list is the answer, since files that git ignores cannot reach a commit.
  */
 export function listRepositoryFiles(root: string): string[] {
   let listed: string;

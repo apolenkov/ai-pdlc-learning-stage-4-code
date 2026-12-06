@@ -62,7 +62,7 @@ npm run test:e2e     # собранная страница в установле
 
 Принятая спецификация требует округлять до рубля платеж, а как считать итог, не говорит.
 Итоги из неокругленного платежа требуют отдельного изменения спецификации, такого как Change
-[`add-payment-summary`](https://github.com/apolenkov/ai-pdlc-learning-stage-1/tree/a304386b1a33d160cbc297de2812ddeaeddfe380/openspec/changes/add-payment-summary) на первом этапе курса.
+[`add-payment-summary`](https://github.com/apolenkov/ai-pdlc-learning-stage-1/tree/a304386b1a33d160cbc297de2812ddeaeddfe380/openspec/changes/add-payment-summary) из примера дополнения 3-ИИ курса.
 Change `limit-credit-amount` по [замыслу о лимите суммы](https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/blob/main/intents/intent-2-credit-limit.md) формулу не меняет:
 он вводит диапазон от 10 000 до 100 000 000 ₽. Суммы из двух последних строк станут ошибкой,
 первая строка останется как есть. Тесты закрепляют текущее поведение в

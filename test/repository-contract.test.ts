@@ -74,7 +74,7 @@ test("developer handoff keeps current names and fail-closed shell", async () => 
   assert.match(handoff, /CODE_DIR=.*ai-pdlc-learning-stage-4-code/u);
   // Participants paste these snippets: each must stop on the first error, and a failing
   // git status must not read as "clean" the way test -z "$(git status)" would. A block that checks
-  // state with `test` or changes it with `git clone` or `git switch` has to begin with set -eu.
+  // state with `test` or runs `git clone` or `git -C <dir> switch` has to begin with set -eu.
   const blocks = [...handoff.matchAll(/^```bash\n([\s\S]*?)^```$/gmu)].map(([, body = ""]) => body);
   const guarded = blocks.filter((body) => /^(?:test |git clone |git -C \S+ switch )/mu.test(body));
   assert.ok(guarded.length >= 2, "the handoff must keep its checking and recovery blocks");

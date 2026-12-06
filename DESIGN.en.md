@@ -74,5 +74,5 @@ package. See `npm help install-scripts`.
 dependencies: `npm ci` stays the only installation step, and the pre-push hook works without a
 network. They catch a stray token, a forbidden file and a network API in `src/` and `public/` of the
 teaching template. They are not a replacement for `gitleaks` and GitHub secret scanning: a production
-project should enable those and keep the script only for the rules of this repository. The ban on
+project should enable those and keep the script for the rules of this repository. The ban on
 network requests is enforced by the CSP, the build test and the test in Chrome.

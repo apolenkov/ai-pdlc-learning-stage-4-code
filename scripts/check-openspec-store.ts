@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 
 const root = resolve(import.meta.dirname, "..");
 const openSpecEntrypoint = resolve(
@@ -53,7 +52,7 @@ export function declaredRoot(result: OpenSpecResult, command: string): StoreRoot
   return result.root;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const listRoot = declaredRoot(runJson(["list", "--json"]), "list");
   const statusRoot = declaredRoot(runJson(["status", "--all", "--json"]), "status --all");
 

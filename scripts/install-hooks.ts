@@ -1,7 +1,6 @@
 import { type ExecFileSyncOptionsWithStringEncoding, execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { gitEnvironment } from "./repository-files.ts";
 
 /**
@@ -27,7 +26,7 @@ export function installHooks(root: string): boolean {
   return true;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const installed = installHooks(resolve(import.meta.dirname, ".."));
   console.log(
     installed

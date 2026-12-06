@@ -33,8 +33,8 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       # npm ci stays quiet about the development tools: SECURITY.md explains the OpenSpec pin.
-      # This step fails on a high advisory in anything the built page would ship. The page has
-      # no runtime dependencies today, so it guards the ones added later.
+      # This step fails on a high advisory in a runtime dependency (`dependencies`). There are
+      # none today, so it guards the ones added later.
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run check:code
 

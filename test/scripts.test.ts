@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { describe, it, type TestContext } from "node:test";
 import { findBrokenLinks } from "../scripts/check-local-links.ts";
+import { installHooks } from "../scripts/install-hooks.ts";
 import { findPrivacyIssues } from "../scripts/privacy-scan.ts";
 import { gitEnvironment } from "../scripts/repository-files.ts";
 
@@ -244,5 +245,40 @@ describe("local link check", () => {
     await writeTree(sibling, { "file.md": "# Outside" });
     await writeTree(root, { "README.md": `[out](../${basename(sibling)}/file.md)` });
     assert.deepEqual(findBrokenLinks(root), [`README.md → ../${basename(sibling)}/file.md`]);
+  });
+});
+
+describe("pre-push hook installation", () => {
+  // --local: a global core.hooksPath of the machine must not hide what the script wrote.
+  const localHooksPath = (root: string): string | undefined => {
+    try {
+      return execFileSync("git", ["config", "--local", "--get", "core.hooksPath"], {
+        cwd: root,
+        env: gitEnvironment,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"]
+      }).trim();
+    } catch {
+      return undefined;
+    }
+  };
+
+  it("enables .githooks at the top of a checkout", async (t) => {
+    const root = await fixture(t, { "README.md": "# Checkout" });
+    git(root, "init", "-q");
+    assert.equal(installHooks(root), true);
+    assert.equal(localHooksPath(root), ".githooks");
+  });
+
+  it("does nothing in a folder without git, as after unpacking an archive", async (t) => {
+    const root = await fixture(t, { "README.md": "# Archive" });
+    assert.equal(installHooks(root), false);
+  });
+
+  it("leaves the hooks of a larger checkout alone", async (t) => {
+    const outer = await fixture(t, { "project/README.md": "# Nested" });
+    git(outer, "init", "-q");
+    assert.equal(installHooks(join(outer, "project")), false);
+    assert.equal(localHooksPath(outer), undefined);
   });
 });

@@ -7,7 +7,8 @@
     "node": ">=26"
   },
   "allowScripts": {
-    "esbuild": true
+    "esbuild": true,
+    "fsevents": false
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 4173 --strictPort",
@@ -19,6 +20,7 @@
     "test:runtime": "tsx --test test/calculator.test.ts test/calculator-form.test.ts",
     "test:contract": "tsx --test test/repository-contract.test.ts test/scripts.test.ts test/build.test.ts",
     "test": "tsx --test test/*.test.ts",
+    "test:e2e": "playwright test",
     "validate:links": "tsx scripts/check-local-links.ts",
     "privacy:scan": "tsx scripts/privacy-scan.ts",
     "check:code": "npm run typecheck && npm run lint && npm test && npm run validate:links && npm run privacy:scan && npm run build",
@@ -29,6 +31,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
     "@fission-ai/openspec": "2.3.0",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.5",
     "fast-check": "^4.11.0",
     "happy-dom": "^21.0.4",

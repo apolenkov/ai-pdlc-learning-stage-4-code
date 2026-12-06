@@ -1,5 +1,6 @@
 # The standalone service gate: the same `npm run check:code` as the pre-push hook
-# (types, Biome lint, runtime and repository-contract tests, local links, privacy scan, build).
+# (types, Biome lint, runtime and repository-contract tests, local links, privacy scan, build),
+# and a smoke test of the built page in the runner's Chrome, which the hook does not run.
 # `npm run check:store` needs a machine-local OpenSpec Store registry, so it stays a local check.
 name: CI
 
@@ -32,3 +33,18 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run check:code
+
+  built-page-in-chrome:
+    name: npm run test:e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:e2e

@@ -13,8 +13,8 @@
 > only the code, the tests and the CI gate; course participants implement an accepted change here.
 > Worth a look: an annuity formula built on `expm1` and `log1p`, checked against independently
 > computed reference values and fast-check properties; form tests on the real page; a Content
-> Security Policy that blocks network access in the built page; one `check:code` gate shared by
-> CI and the pre-push hook. Design decisions are in [DESIGN.md](DESIGN.md).
+> Security Policy that blocks network access in the built page, confirmed by a Playwright test in
+> real Chrome; one `check:code` gate shared by CI and the pre-push hook. Design decisions are in [DESIGN.md](DESIGN.md).
 
 ![Три состояния калькулятора: расчет по примеру спецификации, ошибка у стертой ставки, расчет под 0 %](docs/media/demo.gif)
 
@@ -25,6 +25,7 @@ nvm use              # Node 26 из .nvmrc
 npm ci
 npm run dev          # http://127.0.0.1:4173
 npm run check:code   # типы, Biome, тесты, ссылки, privacy scan, сборка
+npm run test:e2e     # собранная страница в установленном Chrome
 ```
 
 ## Что посмотреть в коде
@@ -35,6 +36,7 @@ npm run check:code   # типы, Biome, тесты, ссылки, privacy scan, 
 | [`test/calculator.test.ts`](test/calculator.test.ts) | Восемь эталонов, посчитанных независимо десятичной арифметикой, и свойства на fast-check: точность до полрубля, рост платежа со ставкой, целые рубли на любом допустимом вводе |
 | [`src/calculator-form.ts`](src/calculator-form.ts) | Форма: пустое поле дает ошибку, а не ноль; ошибка очищает прежние результаты и переводит фокус на сводку |
 | [`test/calculator-form.test.ts`](test/calculator-form.test.ts) | Тесты формы на настоящем `index.html` (happy-dom): ошибки у полей, фокус, live-регион |
+| [`e2e/calculator.spec.ts`](e2e/calculator.spec.ts) | Собранная страница в настоящем Chrome: расчет, ошибка у пустой ставки, ни одного запроса на чужой адрес, CSP отклоняет `fetch` из скрипта страницы. В CI это отдельная задача, pre-push ее не запускает |
 | [`vite.config.ts`](vite.config.ts) | CSP собранной страницы с `connect-src 'none'`: запросы из скриптов блокирует сам браузер |
 | [`scripts/privacy-scan.ts`](scripts/privacy-scan.ts) | Поиск по шаблонам до сборки: секреты в файлах, которые могут попасть в коммит, сетевые API, хранилища и переходы на другие адреса в `src/` и `public/`, чужие ресурсы в HTML и CSS. Правила покрыты тестами |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Тот же `npm run check:code`, что и pre-push, на каждом pull request и на `main` |
@@ -60,7 +62,7 @@ npm run check:code   # типы, Biome, тесты, ссылки, privacy scan, 
 
 Принятая спецификация требует округлять до рубля платеж, а как считать итог, не говорит.
 Итоги из неокругленного платежа требуют отдельного изменения спецификации, такого как Change
-[`add-payment-summary`](https://github.com/apolenkov/ai-pdlc-learning-stage-1/tree/a304386b1a33d160cbc297de2812ddeaeddfe380/openspec/changes/add-payment-summary) на первом этапе курса.
+[`add-payment-summary`](https://github.com/apolenkov/ai-pdlc-learning-stage-1/tree/a304386b1a33d160cbc297de2812ddeaeddfe380/openspec/changes/add-payment-summary) из примера дополнения 3-ИИ курса.
 Change `limit-credit-amount` по [замыслу о лимите суммы](https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/blob/main/intents/intent-2-credit-limit.md) формулу не меняет:
 он вводит диапазон от 10 000 до 100 000 000 ₽. Суммы из двух последних строк станут ошибкой,
 первая строка останется как есть. Тесты закрепляют текущее поведение в

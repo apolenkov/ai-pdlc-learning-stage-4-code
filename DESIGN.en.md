@@ -75,5 +75,6 @@ stays the only installation step for `check:code`, and the pre-push hook works w
 catches a forbidden file and a network API in `src/` and `public/` of the teaching template.
 gitleaks searches the whole history for secrets and lychee checks local links and anchors: CI runs
 both as separate jobs, and `npm run secrets:scan` and `npm run validate:links` run them locally
-(the programs themselves are needed). The ban on network requests is enforced by the CSP, the build
+(the programs themselves are needed). The pre-push hook also runs the secret scan when gitleaks
+8.19 or newer is installed. The ban on network requests is enforced by the CSP, the build
 test and the test in Chrome.

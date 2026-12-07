@@ -39,7 +39,7 @@ npm run test:e2e     # собранная страница в установле
 | [`e2e/calculator.spec.ts`](e2e/calculator.spec.ts) | Собранная страница в настоящем Chrome: расчет, ошибка у пустой ставки, ни одного запроса на чужой адрес, CSP отклоняет `fetch` из скрипта страницы. В CI это отдельная задача, pre-push ее не запускает |
 | [`vite.config.ts`](vite.config.ts) | CSP собранной страницы с `connect-src 'none'`: запросы из скриптов блокирует сам браузер |
 | [`scripts/privacy-scan.ts`](scripts/privacy-scan.ts) | Поиск по шаблонам до сборки: запрещенные файлы (`.env`, ключи), сетевые API, хранилища и переходы на другие адреса в `src/` и `public/`, чужие ресурсы в HTML и CSS. Секреты ищет gitleaks. Правила покрыты тестами |
-| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Тот же `npm run check:code`, что и pre-push, на каждом pull request и на `main`, плюс Chrome, lychee (локальные ссылки и якоря, `lychee.toml`) и gitleaks (все коммиты; pre-push запускает его, если он установлен) |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Тот же `npm run check:code`, что и pre-push, на каждом pull request и на `main`, плюс Chrome, lychee (локальные ссылки и якоря, `lychee.toml`) и gitleaks (все коммиты; pre-push запускает его, если установлена версия 8.19 или новее) |
 
 Решения о деньгах, округлении и границах ввода собраны в [DESIGN.md](DESIGN.md).
 

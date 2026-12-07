@@ -29,6 +29,9 @@
     "check": "npm run check:code && npm run check:store",
     "prepare": "node scripts/install-hooks.ts"
   },
+  "overrides": {
+    "tar": "^8.0.2"
+  },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
     "@fission-ai/openspec": "2.3.0",

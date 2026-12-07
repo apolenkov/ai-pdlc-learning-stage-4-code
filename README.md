@@ -14,7 +14,7 @@
 > Worth a look: an annuity formula built on `expm1` and `log1p`, checked against independently
 > computed reference values and fast-check properties; form tests on the real page; a Content
 > Security Policy that blocks network access in the built page, confirmed by a Playwright test in
-> real Chrome; one `check:code` gate shared by CI and the pre-push hook. Design decisions are in [DESIGN.md](DESIGN.md).
+> real Chrome; one `check:code` gate shared by CI and the pre-push hook. Design decisions are in [DESIGN.en.md](DESIGN.en.md); the Russian original is [DESIGN.md](DESIGN.md).
 
 ![Три состояния калькулятора: расчет по примеру спецификации, ошибка у стертой ставки, расчет под 0 %](docs/media/demo.gif)
 

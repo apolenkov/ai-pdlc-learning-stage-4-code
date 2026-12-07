@@ -26,7 +26,7 @@
     "check:code": "npm run typecheck && npm run lint && npm test && npm run validate:links && npm run privacy:scan && npm run build",
     "check:store": "tsx scripts/check-openspec-store.ts",
     "check": "npm run check:code && npm run check:store",
-    "prepare": "git config core.hooksPath .githooks"
+    "prepare": "node scripts/install-hooks.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

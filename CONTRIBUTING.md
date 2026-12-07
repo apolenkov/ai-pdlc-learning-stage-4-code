@@ -12,3 +12,6 @@ tasks — в personal meta, код и runtime-тесты — в сервисе. 
 можно предъявить только `npm run check:code` и явно отметить, что
 `npm run check:store` не проверен. Не выдавайте CI за Store-интеграцию или
 runtime/browser-приёмку.
+
+Для `npm run test:e2e` нужен Chrome. Если его нет на машине, один раз выполните
+`npx playwright install chrome`.

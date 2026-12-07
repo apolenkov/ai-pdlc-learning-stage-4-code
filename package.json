@@ -23,7 +23,7 @@
     "test:e2e": "playwright test",
     "validate:links": "lychee --config lychee.toml .",
     "privacy:scan": "tsx scripts/privacy-scan.ts",
-    "secrets:scan": "gitleaks git --redact --no-banner --exit-code 1 .",
+    "secrets:scan": "gitleaks git --redact --no-banner --verbose --exit-code 1 .",
     "check:code": "npm run typecheck && npm run lint && npm test && npm run privacy:scan && npm run build",
     "check:store": "tsx scripts/check-openspec-store.ts",
     "check": "npm run check:code && npm run check:store",

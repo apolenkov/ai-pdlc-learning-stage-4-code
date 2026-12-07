@@ -14,7 +14,7 @@
 > Worth a look: an annuity formula built on `expm1` and `log1p`, checked against independently
 > computed reference values and fast-check properties; form tests on the real page; a Content
 > Security Policy that blocks network access in the built page, confirmed by a Playwright test in
-> real Chrome; one `check:code` gate shared by CI and the pre-push hook. Design decisions are in [DESIGN.md](DESIGN.md).
+> real Chrome; one `check:code` gate shared by CI and the pre-push hook. Design decisions are in [DESIGN.en.md](DESIGN.en.md); the Russian original is [DESIGN.md](DESIGN.md).
 
 ![Три состояния калькулятора: расчет по примеру спецификации, ошибка у стертой ставки, расчет под 0 %](docs/media/demo.gif)
 
@@ -24,7 +24,7 @@
 nvm use              # Node 26 из .nvmrc
 npm ci
 npm run dev          # http://127.0.0.1:4173
-npm run check:code   # типы, Biome, тесты, ссылки, privacy scan, сборка
+npm run check:code   # типы, Biome, тесты, privacy scan, сборка
 npm run test:e2e     # собранная страница в установленном Chrome
 ```
 
@@ -41,8 +41,8 @@ npm run test:e2e     # собранная страница в установле
 | [`test/calculator-form.test.ts`](test/calculator-form.test.ts) | Тесты формы на настоящем `index.html` (happy-dom): ошибки у полей, фокус, live-регион |
 | [`e2e/calculator.spec.ts`](e2e/calculator.spec.ts) | Собранная страница в настоящем Chrome: расчет, ошибка у пустой ставки, ни одного запроса на чужой адрес, CSP отклоняет `fetch` из скрипта страницы. В CI это отдельная задача, pre-push ее не запускает |
 | [`vite.config.ts`](vite.config.ts) | CSP собранной страницы с `connect-src 'none'`: запросы из скриптов блокирует сам браузер |
-| [`scripts/privacy-scan.ts`](scripts/privacy-scan.ts) | Поиск по шаблонам до сборки: секреты в файлах, которые могут попасть в коммит, сетевые API, хранилища и переходы на другие адреса в `src/` и `public/`, чужие ресурсы в HTML и CSS. Правила покрыты тестами |
-| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Тот же `npm run check:code`, что и pre-push, на каждом pull request и на `main` |
+| [`scripts/privacy-scan.ts`](scripts/privacy-scan.ts) | Поиск по шаблонам до сборки: запрещенные файлы (`.env`, ключи), сетевые API, хранилища и переходы на другие адреса в `src/` и `public/`, чужие ресурсы в HTML и CSS. Секреты ищет gitleaks. Правила покрыты тестами |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Тот же `npm run check:code`, что и pre-push, на каждом pull request и на `main`, плюс Chrome, lychee (локальные ссылки и якоря, `lychee.toml`) и gitleaks (все коммиты) |
 
 Решения о деньгах, округлении и границах ввода собраны в [DESIGN.md](DESIGN.md).
 
@@ -153,7 +153,7 @@ npm run check:store
 берётся из принятого planning, а не из этого шаблона.
 
 `npm run check:code` — автономный gate: типы, runtime- и repository-contract
-тесты, ссылки, privacy и build. Его запускают pre-push и
+тесты, privacy и build. Его запускают pre-push и
 [CI](.github/workflows/ci.yml) на каждом pull request и на `main`. Он проверяет форму config-only pointer, но не
 доступность machine-local Store. `npm run check:store` запускает implicit
 `list` и `status --all` и требует уже зарегистрированный Store. Полная локальная

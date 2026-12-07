@@ -21,12 +21,13 @@
     "test:contract": "tsx --test test/repository-contract.test.ts test/scripts.test.ts test/build.test.ts",
     "test": "tsx --test test/*.test.ts",
     "test:e2e": "playwright test",
-    "validate:links": "tsx scripts/check-local-links.ts",
+    "validate:links": "lychee --config lychee.toml .",
     "privacy:scan": "tsx scripts/privacy-scan.ts",
-    "check:code": "npm run typecheck && npm run lint && npm test && npm run validate:links && npm run privacy:scan && npm run build",
+    "secrets:scan": "gitleaks git --redact --no-banner --exit-code 1 .",
+    "check:code": "npm run typecheck && npm run lint && npm test && npm run privacy:scan && npm run build",
     "check:store": "tsx scripts/check-openspec-store.ts",
     "check": "npm run check:code && npm run check:store",
-    "prepare": "git config core.hooksPath .githooks"
+    "prepare": "node scripts/install-hooks.ts"
   },
   "overrides": {
     "tar": "^8.0.2"

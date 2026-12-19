@@ -14,8 +14,9 @@
 nvm use              # Node 26 из .nvmrc
 npm ci
 npm run dev          # http://127.0.0.1:4173
-npm run check:code   # типы, ESLint, Prettier, структура, слои, knip, jscpd, тесты, privacy scan, сборка
+npm run check:code   # типы, ESLint, Prettier, структура, слои, knip, jscpd, тесты с порогом покрытия, privacy scan, сборка
 npm run test:e2e     # собранная страница в установленном Chrome
+npm run test:coverage # те же тесты и покрытие `src`: строки 94 %, ветки 91 %, функции 98 %
 ```
 
 ## Что посмотреть в коде
@@ -126,7 +127,7 @@ npm run check:store
 
 Обе OpenSpec-команды выполняются без `--store` и должны вернуть `root.source = declared`, `root.store_id = sdd-credit-calculator-product-meta` и один и тот же ожидаемый root. Число Changes, требований, сценариев и tasks берётся из принятого planning, а не из этого шаблона.
 
-`npm run check:code` — автономный gate: типы, runtime- и repository-contract тесты, privacy и build. Его запускают pre-push и [CI](.github/workflows/ci.yml) на каждом pull request и на `main`. Он проверяет форму config-only pointer, но не доступность machine-local Store. `npm run check:store` запускает implicit `list` и `status --all` и требует уже зарегистрированный Store. Полная локальная проверка `npm run check` объединяет оба gate.
+`npm run check:code` — автономный gate: типы, runtime- и repository-contract тесты с порогом покрытия `src` (`npm run test:coverage`), privacy и build. Его запускают pre-push и [CI](.github/workflows/ci.yml) на каждом pull request и на `main`. Он проверяет форму config-only pointer, но не доступность machine-local Store. `npm run check:store` запускает implicit `list` и `status --all` и требует уже зарегистрированный Store. Полная локальная проверка `npm run check` объединяет оба gate.
 
 ## Перед Apply
 
